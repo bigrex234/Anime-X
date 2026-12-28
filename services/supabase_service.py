@@ -110,6 +110,11 @@ class SupabaseService:
                             params={"on_conflict": "user_id,anime_id"}, body=payload,
                             prefer="resolution=merge-duplicates,return=representation")
 
+    def update_library_item(self, user_token, user_id, anime_id, changes):
+        return self.request("PATCH", "anime_library", access_token=user_token,
+                            params={"anime_id": f"eq.{anime_id}", "user_id": f"eq.{user_id}"},
+                            body=changes, prefer="return=representation") or []
+
     def delete_library_item(self, user_token, anime_id):
         return self.request("DELETE", "anime_library", access_token=user_token,
                             params={"anime_id": f"eq.{anime_id}"}, prefer="return=minimal")

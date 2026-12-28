@@ -1,346 +1,86 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#08070e">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="AnimeX — discover your next anime obsession. Explore trending, popular and top-rated anime, and keep your watchlist close.">
-  <meta property="og:site_name" content="{{ app_name }}">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="{{ app_name }} — Anime, reimagined">
-  <meta property="og:description" content="Find your next main character moment. Discover anime, track your progress, repeat.">
-  <meta name="twitter:card" content="summary">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10101a"><meta name="color-scheme" content="dark">
+  <meta name="description" content="Discover anime, compare titles, explore weekly releases and track your watchlist with AnimeX.">
+  <meta property="og:site_name" content="{{ app_name }}"><meta property="og:title" content="{{ app_name }} — Your anime universe">
+  <meta property="og:description" content="Discover anime, compare titles and keep up with new episodes.">
+  <title>{{ app_name }} — Discover anime</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
-  <title>{{ app_name }} — Anime, reimagined</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://graphql.anilist.co" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
-  <style>
-    /* Page-only extras that work with style.css */
-    .skip-link{position:absolute;left:16px;top:-60px;z-index:100;padding:10px 16px;border-radius:999px;background:var(--grad);color:#100b1b;font:700 12px "DM Sans",sans-serif;transition:top .25s}
-    .skip-link:focus{top:12px}
-
-    /* Genre marquee strip */
-    .marquee{position:relative;overflow:hidden;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12;background:#ffffff04;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-    .marquee-track{display:flex;width:max-content;gap:46px;padding:17px 0;animation:marqueeMove 38s linear infinite}
-    .marquee:hover .marquee-track{animation-play-state:paused}
-    .marquee-track span{display:inline-flex;align-items:center;gap:46px;font:600 11px "Space Grotesk",sans-serif;letter-spacing:3px;color:#8f86a6;white-space:nowrap}
-    .marquee-track span::after{content:"✦";color:var(--purple);font-size:10px}
-    @keyframes marqueeMove{to{transform:translateX(-50%)}}
-
-    /* Search shortcut hint */
-    .search kbd{transition:opacity .2s}
-    .search:focus-within kbd{opacity:.4}
-
-    /* Back to top */
-    .to-top{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;display:grid;place-items:center;border:1px solid #b69aff66;border-radius:50%;background:#0b0913e6;color:#e5d9ff;font-size:18px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px #0008,0 0 24px #a78bfa25;opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .3s,transform .3s var(--ease),background .2s}
-    .to-top.show{opacity:1;transform:none;pointer-events:auto}
-    .to-top:hover{background:#b69aff2c}
-
-    /* Section anchors clear the sticky header */
-    #genres,#trending,#about{scroll-margin-top:90px}
-
-    @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}.skip-link,.to-top{transition:none}}
-  
-    /* =========================================================
-       ANIMEX RESPONSIVE LAYER — mobile, tablet and small laptops
-       Keeps the existing desktop visual language and interactions.
-       ========================================================= */
-    html { scroll-behavior: smooth; }
-    *, *::before, *::after { box-sizing: border-box; }
-    body { min-width: 320px; overflow-x: clip; }
-    img, video, canvas, svg { max-width: 100%; }
-    button, input, a { -webkit-tap-highlight-color: transparent; }
-    .topbar, main, footer { min-width: 0; }
-    .topbar { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
-    .hero, .section, .about { width: min(100% - 64px, 1280px); margin-left: auto; margin-right: auto; }
-    .anime-grid { min-width: 0; }
-    .anime-grid > * { min-width: 0; }
-    .genre-list { max-width: 100%; }
-    .tabs { max-width: 100%; }
-    .search input { min-width: 0; }
-
-    @media (max-width: 1050px) {
-      .topbar { gap: 18px; }
-      .desktop-nav { gap: 16px; }
-      .search { max-width: 230px; }
-      .hero { gap: 28px; }
-      .hero-copy h1 { font-size: clamp(42px, 6vw, 70px); }
-      .hero-art { min-width: 0; }
-    }
-
-    @media (max-width: 820px) {
-      .topbar { min-height: 70px; gap: 14px; }
-      .desktop-nav { display: none !important; }
-      .mobile-menu { display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; }
-      .search { flex: 1 1 auto; width: auto; max-width: none; }
-      .auth-nav { white-space: nowrap; }
-      .mobile-nav:not([hidden]) { display: flex; }
-      .mobile-nav { position: absolute; z-index: 60; top: calc(100% + 8px); left: 16px; right: 16px; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid #ffffff20; border-radius: 18px; background: rgba(13, 10, 23, .97); box-shadow: 0 22px 60px #0009; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-      .mobile-nav a { display: flex; align-items: center; min-height: 46px; padding: 10px 14px; border-radius: 12px; }
-      .mobile-nav a:active { background: #ffffff12; }
-      .hero { grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr); }
-      .hero-meta { flex-wrap: wrap; }
-      .section-heading { gap: 14px; }
-      .section-note { text-align: right; }
-    }
-
-    @media (max-width: 650px) {
-      body { font-size: 15px; }
-      .topbar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; min-height: 0; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; gap: 10px; }
-      .brand { flex: 1 1 auto; min-width: 0; }
-      .brand-mark { flex: 0 0 auto; }
-      .auth-nav { order: 2; font-size: 12px; }
-      .mobile-menu { order: 3; }
-      .search { order: 4; flex: 1 0 100%; width: 100%; max-width: none; min-height: 44px; }
-      .search input { width: 100%; font-size: 16px; }
-      .mobile-nav { top: calc(100% + 4px); }
-      .hero, .section, .about { width: calc(100% - 36px); }
-      .hero { display: flex; flex-direction: column; gap: 26px; padding-top: 42px; padding-bottom: 34px; }
-      .hero-copy { width: 100%; max-width: none; }
-      .hero-copy h1 { font-size: clamp(39px, 11vw, 58px); line-height: .99; letter-spacing: -.045em; }
-      .hero-copy p { max-width: 42ch; font-size: 15px; line-height: 1.7; }
-      .eyebrow { font-size: 9px; letter-spacing: 2px; }
-      .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-      .hero-actions a { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; }
-      .hero-meta { gap: 12px; }
-      .hero-meta > div { min-width: 0; }
-      .hero-meta strong { font-size: 9px; }
-      .hero-meta small { font-size: 10px; }
-      .hero-art { width: 100%; min-height: 260px; max-height: 340px; overflow: hidden; }
-      .hero-x { font-size: clamp(170px, 55vw, 270px); }
-      .hero-stamp { transform: scale(.82); transform-origin: center; }
-      .hero-caption { font-size: 8px; }
-      .marquee-track { gap: 26px; padding: 13px 0; animation-duration: 48s; }
-      .marquee-track span { gap: 26px; font-size: 9px; letter-spacing: 2px; }
-      .section { padding-top: 42px; padding-bottom: 42px; }
-      .section-heading { align-items: flex-end; flex-wrap: wrap; }
-      .section-heading h2 { font-size: clamp(28px, 8vw, 40px); }
-      .section-note { font-size: 9px; }
-      .genre-list { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 9px; padding: 4px 2px 12px; margin-right: -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-      .genre-list::-webkit-scrollbar { display: none; }
-      .genre-chip { flex: 0 0 auto; min-height: 40px; white-space: nowrap; }
-      .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 3px 2px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-      .tabs::-webkit-scrollbar { display: none; }
-      .tab { flex: 0 0 auto; min-height: 42px; white-space: nowrap; }
-      .anime-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px 11px; }
-      .anime-grid > * { width: 100%; min-width: 0; }
-      .anime-grid img { width: 100%; height: auto; object-fit: cover; }
-      .pagination { padding-top: 24px; }
-      .outline-btn { min-height: 46px; max-width: 100%; }
-      .about { display: flex; flex-direction: column; gap: 16px; padding: 28px 22px; margin-top: 18px; margin-bottom: 42px; }
-      .about h2 { font-size: clamp(27px, 8vw, 38px); line-height: 1.08; }
-      .about p { font-size: 14px; line-height: 1.7; }
-      .about-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-      footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }
-      footer > span { font-size: 10px; }
-      .to-top { width: 42px; height: 42px; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
-    }
-
-    @media (max-width: 380px) {
-      .hero, .section, .about { width: calc(100% - 28px); }
-      .topbar { padding-left: 14px; padding-right: 14px; }
-      .brand { font-size: 14px; }
-      .auth-nav { padding-left: 10px; padding-right: 10px; }
-      .hero-copy h1 { font-size: 38px; }
-      .anime-grid { gap: 12px 9px; }
-      .about { padding: 24px 18px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-    }
-
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/discovery.css') }}">
 </head>
-<body>
-  <a class="skip-link" href="#trending">Skip to anime</a>
-
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
-
-  <header class="topbar" style="position:relative;">
-    <a class="brand" href="/" aria-label="{{ app_name }} home"><span class="brand-mark">X</span><span>ANIME<span class="brand-accent">X</span></span></a>
-    <nav class="desktop-nav" id="desktop-nav" aria-label="Main">
-      <a class="active" href="/">Discover</a>
-      <a href="#trending">Trending</a>
-      <a href="#genres">Genres</a>
-      <a href="#about">About</a>
-      <a href="/library" id="library-nav">My library</a>
+<body class="ax-shell">
+  <a class="ax-skip" href="#trending">Skip to anime</a>
+  <aside class="ax-sidebar">
+    <a class="ax-brand" href="/"><span class="ax-logo">X</span>Anime<span>X</span></a>
+    <nav class="ax-nav" aria-label="Main navigation">
+      <a class="ax-nav-link active" href="#trending" data-view="discover"><span aria-hidden="true">⌘</span> Discover</a>
+      <a class="ax-nav-link" href="#calendar" data-view="calendar"><span aria-hidden="true">▦</span> Release calendar</a>
+      <a class="ax-nav-link" href="#shortlist" data-view="shortlist"><span aria-hidden="true">♡</span> Shortlist <small id="saved-count">0</small></a>
+      <a class="ax-nav-link" href="/library"><span aria-hidden="true">▤</span> My library</a>
     </nav>
-    <form class="search" id="search-form" role="search">
-      <span aria-hidden="true">⌕</span>
-      <input id="search-input" type="search" placeholder="Search anime..." autocomplete="off" aria-label="Search anime" maxlength="100">
-      <kbd title="Press / to search">/</kbd>
-    </form>
-    <a class="auth-nav" id="auth-nav" href="/login">Sign in</a>
-    <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav">☰</button>
-  </header>
-
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
-    <a href="/">Discover</a>
-    <a href="#trending">Trending</a>
-    <a href="#genres">Genres</a>
-    <a href="#about">About</a>
-    <a href="/library">My library</a>
-    <a href="/login" id="mobile-auth-link">Sign in</a>
-  </nav>
-
-  <main>
-    <section class="hero" id="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse"></span> THE ANIME UNIVERSE, UNLOCKED</div>
-        <h1>Find your next<br> <span>main character</span><br>moment.</h1>
-        <p>From all-time legends to slept-on gems. Explore the stories, worlds and characters you will not stop thinking about.</p>
-        <div class="hero-actions"><a class="primary-btn" href="#trending">Explore anime <span>↗</span></a><a class="text-btn" href="#about">How it works <span>→</span></a></div>
-        <div class="hero-meta"><div><strong>INFINITE WORLDS</strong><small>One universe, endless stories</small></div><i></i><div><strong>YOUR LIST</strong><small>Your watch journey, saved</small></div></div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="hero-x">X</div>
-        <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
-        <div class="hero-stamp"><span>AX</span><small>DISCOVER<br>WITHOUT LIMITS</small></div>
-        <div class="hero-caption"><span>ANIMEX / DISCOVER</span><span>NO SKIPS. JUST PEAK.</span></div>
-      </div>
-    </section>
-
-    <!-- Decorative genre ticker (duplicated content makes the loop seamless) -->
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        <span>ACTION</span><span>ADVENTURE</span><span>COMEDY</span><span>DRAMA</span><span>FANTASY</span><span>ROMANCE</span><span>SCI-FI</span><span>HORROR</span><span>MYSTERY</span><span>SLICE OF LIFE</span>
-        <span>ACTION</span><span>ADVENTURE</span><span>COMEDY</span><span>DRAMA</span><span>FANTASY</span><span>ROMANCE</span><span>SCI-FI</span><span>HORROR</span><span>MYSTERY</span><span>SLICE OF LIFE</span>
-      </div>
-    </div>
-
-    <section class="section" id="genres">
-      <div class="section-heading"><div><div class="eyebrow">FIND YOUR VIBE</div><h2>Explore <span>genres</span></h2></div><div class="section-note">PICK A CATEGORY</div></div>
-      <div class="genre-list" id="genre-list" role="group" aria-label="Filter by genre">
-        <button class="genre-chip selected" type="button" data-genre="">All anime</button>
-        <button class="genre-chip" type="button" data-genre="Action">Action</button>
-        <button class="genre-chip" type="button" data-genre="Adventure">Adventure</button>
-        <button class="genre-chip" type="button" data-genre="Comedy">Comedy</button>
-        <button class="genre-chip" type="button" data-genre="Drama">Drama</button>
-        <button class="genre-chip" type="button" data-genre="Fantasy">Fantasy</button>
-        <button class="genre-chip" type="button" data-genre="Romance">Romance</button>
-        <button class="genre-chip" type="button" data-genre="Sci-Fi">Sci-Fi</button>
-        <button class="genre-chip" type="button" data-genre="Horror">Horror</button>
-      </div>
-    </section>
-
-    <section class="section collection-section" id="trending">
-      <div class="section-heading"><div><div class="eyebrow">CURATED FOR YOU</div><h2 id="results-title">Trending <span>now</span></h2></div><div class="section-note">LIVE ANIME DATA <span class="live-dot"></span></div></div>
-      <div class="tabs" id="collection-tabs" role="group" aria-label="Anime collections">
-        <button class="tab active" type="button" data-collection="trending">Trending</button>
-        <button class="tab" type="button" data-collection="popular">Popular</button>
-        <button class="tab" type="button" data-collection="top-rated">Top rated</button>
-        <button class="tab" type="button" data-collection="upcoming">Upcoming</button>
-      </div>
-      <div id="status" class="status" role="status" aria-live="polite">Loading your anime universe...</div>
-      <div id="anime-grid" class="anime-grid"></div>
-      <noscript><div class="status">JavaScript is required to load anime.</div></noscript>
-      <div class="pagination"><button id="load-more" class="outline-btn" type="button" hidden>Load more anime <span>↓</span></button></div>
-    </section>
-
-    <section class="about" id="about">
-      <div class="about-symbol" aria-hidden="true">X</div>
-      <div>
-        <div class="eyebrow">MADE FOR THE OBSESSED</div>
-        <h2>Your next obsession is <span>one click away.</span></h2>
-        <p>Discover what is worth watching, dive into the details and keep your personal watchlist close. AnimeX is your home base for the next great story.</p>
-        <div class="about-tags"><span>DISCOVER</span><span>TRACK</span><span>REPEAT</span></div>
-      </div>
-    </section>
-  </main>
-
-  <button class="to-top" id="to-top" type="button" aria-label="Back to top">↑</button>
-
-  <footer>
-    <a class="brand" href="/" aria-label="{{ app_name }} home"><span class="brand-mark">X</span><span>ANIME<span class="brand-accent">X</span></span></a>
-    <span>AnimeX · Discover beyond the ordinary.</span>
-    <span class="footer-status">DISCOVER</span>
-  </footer>
-
-  <script>
-    window.ANIMEX_CONFIG = {{ {"supabaseUrl": supabase_url, "supabaseAnonKey": supabase_anon_key}|tojson }};
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="{{ url_for('static', filename='js/auth-client.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-
-  <script>
-    // Page chrome only. app.js already handles data, #auth-nav and the mobile menu toggle.
-    (() => {
-      // Mobile menu "Sign in" link flips to "My library" when logged in
-      (async () => {
-        const auth = window.AnimeXAuth;
-        const link = document.getElementById("mobile-auth-link");
-        if (!auth?.ready || !link) return;
-        try {
-          if (await auth.session()) { link.href = "/library"; link.textContent = "My library"; }
-        } catch (e) { /* stay on Sign in */ }
-      })();
-
-      // Close the mobile menu if the window grows to desktop width
-      const toggle = document.getElementById("mobile-menu");
-      const menu = document.getElementById("mobile-nav");
-      if (toggle && menu) {
-        window.matchMedia("(min-width: 651px)").addEventListener("change", e => {
-          if (!e.matches) return;
-          menu.hidden = true;
-          toggle.setAttribute("aria-expanded", "false");
-          toggle.textContent = "☰";
-        });
-      }
-
-      // Press "/" to focus search (ignored while typing in a field)
-      const input = document.getElementById("search-input");
-      document.addEventListener("keydown", e => {
-        const tag = (document.activeElement?.tagName || "").toLowerCase();
-        if (e.key === "/" && !["input", "textarea", "select"].includes(tag) && !e.metaKey && !e.ctrlKey && !e.altKey) {
-          e.preventDefault();
-          input?.focus();
-        }
-      });
-
-      // Back-to-top button
-      const top = document.getElementById("to-top");
-      if (top) {
-        const onScroll = () => top.classList.toggle("show", window.scrollY > 700);
-        window.addEventListener("scroll", onScroll, { passive: true });
-        top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-        onScroll();
-      }
-
-      // Scroll-spy: highlight the desktop nav link for the section in view
-      const links = [...document.querySelectorAll("#desktop-nav a")];
-      const byHash = h => links.find(a => a.getAttribute("href") === h);
-      const targets = [
-        { el: document.getElementById("hero"), link: byHash("/") },
-        { el: document.getElementById("genres"), link: byHash("#genres") },
-        { el: document.getElementById("trending"), link: byHash("#trending") },
-        { el: document.getElementById("about"), link: byHash("#about") },
-      ].filter(t => t.el && t.link);
-
-      if ("IntersectionObserver" in window && targets.length) {
-        const spy = new IntersectionObserver(entries => {
-          entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            const hit = targets.find(t => t.el === entry.target);
-            if (!hit) return;
-            links.forEach(a => a.classList.remove("active"));
-            hit.link.classList.add("active");
-          });
-        }, { rootMargin: "-45% 0px -50% 0px" });
-        targets.forEach(t => spy.observe(t.el));
-      }
-    })();
-  </script>
+    <div class="ax-sidebar-bottom"><a class="ax-nav-link" href="/login" id="auth-nav"><span aria-hidden="true">↗</span> Sign in</a><span class="ax-source">Anime data by AniList</span></div>
+  </aside>
+  <div class="ax-main">
+    <header class="ax-header">
+      <a href="/" class="ax-mobile-brand" aria-label="AnimeX home"><span class="ax-logo">X</span></a>
+      <form class="ax-search" id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search-input" placeholder="Search any anime…" type="search" maxlength="100" autocomplete="off" aria-label="Search anime"><button type="submit" aria-label="Search">Search</button><kbd>/</kbd></form>
+      <button class="ax-secondary" id="surprise" type="button">✧ <span>Surprise me</span></button>
+      <a class="ax-account" href="/library" title="My library" aria-label="My library">▤</a>
+    </header>
+    <main>
+      <section id="discover-view" aria-label="Discover anime">
+        <div class="ax-hero" id="hero">
+          <div class="ax-hero-image" id="hero-image"></div>
+          <div class="ax-hero-copy"><span class="ax-kicker" id="hero-kicker">ANIMEX / DISCOVER</span><h1 id="hero-title">Your next<br>great story.</h1><p id="hero-meta">Explore the anime universe, find something new and make it yours.</p><div class="ax-hero-actions"><a class="ax-primary" id="hero-link" href="#trending">Explore anime <span>→</span></a><button class="ax-secondary" type="button" id="hero-next" disabled>Next spotlight ↗</button></div></div>
+          <div class="ax-hero-index" id="hero-index" aria-live="polite"></div>
+        </div>
+        <div id="trending" class="ax-section">
+          <div class="ax-heading"><div><h2 id="results-title">Discover anime</h2><p>Find your next watch.</p></div><button class="ax-text" id="reset-filters" type="button">Reset filters</button></div>
+          <form id="filters" class="ax-filters">
+            <div class="ax-tabs" role="group" aria-label="Sort anime">
+              <button type="button" data-sort="trending" class="active">Trending</button><button type="button" data-sort="popular">Popular</button><button type="button" data-sort="top-rated">Top rated</button><button type="button" data-sort="upcoming">Upcoming</button><button type="button" data-sort="newest">Newest</button>
+            </div>
+            <button id="filter-toggle" class="ax-secondary ax-filter-toggle" aria-expanded="false" aria-controls="filter-options" type="button">Filters ▾</button>
+            <div class="ax-filter-grid" id="filter-options">
+              <label>Genre<select name="genre"><option value="">All genres</option>{% for genre in genres %}<option>{{ genre }}</option>{% endfor %}</select></label>
+              <label>Format<select name="format"><option value="">Any format</option><option value="TV">TV series</option><option value="TV_SHORT">TV short</option><option value="MOVIE">Movie</option><option value="OVA">OVA</option><option value="ONA">ONA</option><option value="SPECIAL">Special</option></select></label>
+              <label>Year<select name="year"><option value="">Any year</option>{% for year in years %}<option>{{ year }}</option>{% endfor %}</select></label>
+              <label>Season<select name="season"><option value="">Any season</option><option>WINTER</option><option>SPRING</option><option>SUMMER</option><option>FALL</option></select></label>
+              <label>Status<select name="status"><option value="">Any status</option><option value="RELEASING">Airing</option><option value="FINISHED">Finished</option><option value="NOT_YET_RELEASED">Upcoming</option></select></label>
+              <label>Length<select name="max_episodes"><option value="">Any length</option><option value="13">13 episodes or fewer</option><option value="26">26 episodes or fewer</option><option value="50">50 episodes or fewer</option></select></label>
+            </div>
+          </form>
+          <div id="status" class="ax-status" role="status" aria-live="polite"></div>
+          <div id="anime-grid" class="ax-grid" aria-busy="true"></div>
+          <div class="ax-pager"><button class="ax-secondary" id="retry" hidden type="button">Try again</button><button class="ax-primary" id="load-more" hidden type="button">Load more anime ↓</button></div>
+        </div>
+      </section>
+      <section id="calendar-view" class="ax-section" hidden>
+        <div class="ax-heading"><div><h1>Release calendar</h1><p>New episode releases over a seven-day UTC window; times shown in your local time.</p></div></div>
+        <div class="ax-calendar-controls"><button class="ax-secondary" type="button" id="week-prev">← Previous week</button><button class="ax-text" type="button" id="week-today">Today</button><button class="ax-secondary" type="button" id="week-next">Next week →</button></div>
+        <h2 id="week-range"></h2><p id="calendar-status" class="ax-status" role="status"></p><div id="calendar-grid" class="ax-calendar"></div>
+        <div class="ax-pager"><button id="calendar-more" class="ax-primary" hidden type="button">Load more releases ↓</button><button id="calendar-retry" class="ax-secondary" hidden type="button">Try again</button></div>
+      </section>
+      <section id="shortlist-view" class="ax-section" hidden>
+        <div class="ax-heading"><div><h1>Your shortlist</h1><p>Saved on this browser. Sign in to use your synced watch library.</p></div><a href="/library" class="ax-secondary">My library →</a></div>
+        <p class="ax-status" id="shortlist-status"></p><div class="ax-grid" id="shortlist-grid"></div>
+      </section>
+    </main>
+    <footer class="ax-footer"><span>AnimeX · Discover & track.</span><a href="https://anilist.co/" target="_blank" rel="noopener noreferrer">Metadata by AniList ↗</a></footer>
+  </div>
+  <nav class="ax-mobile-nav" aria-label="Mobile navigation"><a href="#trending" data-view="discover" class="active"><span>⌘</span>Discover</a><a href="#calendar" data-view="calendar"><span>▦</span>Calendar</a><a href="#shortlist" data-view="shortlist"><span>♡</span>Shortlist</a><a href="/library"><span>▤</span>Library</a></nav>
+  <div class="ax-compare-bar" id="compare-bar" hidden><span id="compare-count">0 selected</span><button type="button" id="compare-clear" class="ax-text">Clear</button><button type="button" id="compare-open" class="ax-primary">Compare titles</button></div>
+  <dialog id="compare-dialog" class="ax-dialog"><div class="ax-heading"><h2>Compare anime</h2><button id="compare-close" class="ax-secondary" aria-label="Close comparison" type="button">×</button></div><div id="compare-grid"></div></dialog>
+  <div id="toast" class="ax-toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="ax-status">JavaScript is required for discovery and the calendar.</p></noscript>
+  <script>window.ANIMEX_CONFIG = {{ {"supabaseUrl": supabase_url, "supabaseAnonKey": supabase_anon_key}|tojson }};</script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="{{ url_for('static', filename='js/auth-client.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/discovery.js') }}"></script>
 </body>
 </html>

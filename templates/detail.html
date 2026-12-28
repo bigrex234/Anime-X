@@ -34,8 +34,9 @@
     @media(max-width:650px){.back-text{display:none}.back-link{padding:8px 12px}.topbar{gap:10px}}
     @media(prefers-reduced-motion:reduce){.skip-link,.to-top,.back-link{transition:none}}
   </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/detail-v3.css') }}">
 </head>
-<body>
+<body class="ax-detail">
   <a class="skip-link" href="#detail-root">Skip to content</a>
 
   <!-- Ambient background glow (styled and animated by style.css) -->
@@ -46,7 +47,7 @@
     <a class="brand" href="/" aria-label="{{ app_name }} home"><span class="brand-mark">X</span><span>ANIME<span class="brand-accent">X</span></span></a>
     <nav class="desktop-nav" aria-label="Main">
       <a href="/">Discover</a>
-      <a href="/#trending">Trending</a>
+      <a href="/#calendar">Calendar</a>
       <a href="/library">My library</a>
     </nav>
     <a class="auth-nav" href="/login" id="auth-nav">Sign in</a>
@@ -56,7 +57,7 @@
 
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
     <a href="/">Discover</a>
-    <a href="/#trending">Trending</a>
+    <a href="/#calendar">Calendar</a>
     <a href="/library">My library</a>
     <a href="/login" id="mobile-auth-link">Sign in</a>
   </nav>

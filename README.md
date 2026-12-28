@@ -143,3 +143,26 @@ python -m pytest -q
 ```
 
 The new tests cover health/security headers, missing authentication, and invalid library payloads. A full live integration test still requires valid Supabase and AniList credentials/network access.
+
+## AnimeX 3.0 — discovery and library update
+
+- Redesigned responsive dashboard with live AniList spotlight art, six combined discovery filters, search pagination, and genuine page-boundary indicators.
+- Weekly release calendar uses UTC date windows, displays local episode times, and supports pagination.
+- Browser-local shortlist (up to 100 titles) and a three-title comparison panel. The synced library remains a separate Supabase account feature.
+- Synced library now includes totals, status filtering, search, sorting, quick episode increments/decrements, favorites, and JSON export.
+- Anime profiles show next airing information and related anime including sequels and prequels.
+- New validated public APIs: `GET /api/discover` (q, sort, genre, format, year, season, status, max_episodes, page) and `GET /api/calendar` (start YYYY-MM-DD, page).
+- `PATCH /api/me/library/<anime_id>` accepts only status, progress and is_favorite, requires a verified user token, and uses RLS.
+- Process-local bounded caching reduces repeated metadata requests on warm workers; the public HTTP cache is retained. Account responses are never shared-cacheable.
+- Anime detail links use AniList IDs; the optional MAL/Jikan fallback is deliberately not used for ID-based details because identifiers differ. New discovery and calendar use AniList directly.
+- No new database migration or required environment variables. Existing Supabase schema and configuration continue to apply. Local shortlist is not account-synced; library totals cover the latest 500 returned titles.
+
+Run checks locally:
+
+```bash
+python -m pip install -r requirements.txt pytest
+python -m pytest -q
+node --check static/js/discovery.js
+node --check static/js/library.js
+node --check static/js/detail.js
+```

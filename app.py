@@ -1,5 +1,6 @@
 """AnimeX Flask API — secure, serverless-friendly application entry point."""
 from functools import wraps
+from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
 from flask import Flask, g, jsonify, render_template, request
@@ -9,6 +10,7 @@ from flask_limiter.util import get_remote_address
 from config import Config
 from services.anilist_extras import AniListExtras
 from services.anime_service import AnimeService
+from services.discovery import DiscoveryService, parse_filters, GENRES as DISCOVERY_GENRES
 from services.normalizer import normalize_anilist_media
 from services.providers.anilist import AniListProvider
 from services.providers.jikan_compatible import JikanCompatibleProvider
@@ -94,11 +96,13 @@ def create_app(test_config=None):
         app.config.get("SUPABASE_SERVICE_ROLE_KEY", ""),
         app.config["API_TIMEOUT"],
     )
+    discovery = DiscoveryService(primary)
     extras = AniListExtras(app.config["ANILIST_GRAPHQL_URL"], app.config["API_TIMEOUT"])
     app.extensions.update({
         "anime_service": anime_service,
         "supabase_service": supabase,
         "anilist_extras": extras,
+        "discovery_service": discovery,
     })
 
     def bearer_token():
@@ -182,7 +186,8 @@ def create_app(test_config=None):
     # ------------------------------------------------------------------
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return render_template("index.html", genres=DISCOVERY_GENRES,
+                               years=range(datetime.now(timezone.utc).year + 2, 1939, -1))
 
     @app.get("/login")
     def login_page():
@@ -205,11 +210,41 @@ def create_app(test_config=None):
         return jsonify({
             "status": "ok",
             "app": app.config["APP_NAME"],
-            "version": "2.0.0",
+            "version": "3.0.0",
             "metadata_provider": "AniList",
             "fallback_configured": bool(app.config.get("JIKAN_COMPATIBLE_BASE_URL")),
             "supabase_configured": supabase.configured,
         })
+
+    @app.get("/api/discover")
+    @limiter.limit("45 per minute")
+    def discover():
+        try:
+            filters = parse_filters(request.args)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        try:
+            return cached_json(discovery.discover(filters), seconds=120)
+        except Exception:
+            return upstream_error("Discovery is temporarily unavailable. Try again shortly.", "Discovery failed")
+
+    @app.get("/api/calendar")
+    @limiter.limit("30 per minute")
+    def calendar():
+        today = datetime.now(timezone.utc).date()
+        try:
+            start = date.fromisoformat(request.args.get("start", today.isoformat()))
+            if abs((start - today).days) > 90:
+                raise ValueError()
+            page = int(request.args.get("page", 1))
+            if not 1 <= page <= MAX_PAGE:
+                raise ValueError()
+        except (ValueError, TypeError):
+            return jsonify({"error": "Provide a date within 90 days of today and a valid page."}), 400
+        try:
+            return cached_json(discovery.calendar(start, page), seconds=120)
+        except Exception:
+            return upstream_error("The release calendar is temporarily unavailable.", "Calendar failed")
 
     @app.get("/api/anime/<collection>")
     @limiter.limit("60 per minute")
@@ -300,7 +335,16 @@ def create_app(test_config=None):
     def my_library():
         try:
             if request.method == "GET":
-                return jsonify({"items": supabase.list_library(g.token)})
+                items = supabase.list_library(g.token)
+                counts = {status: 0 for status in sorted(WATCH_STATUSES)}
+                for item in items:
+                    if item.get("status") in counts:
+                        counts[item["status"]] += 1
+                return jsonify({"items": items, "stats": {
+                    "total": len(items), "by_status": counts,
+                    "favorites": sum(bool(item.get("is_favorite")) for item in items),
+                    "episodes": sum(item.get("progress") or 0 for item in items),
+                }})
             data = request.get_json(silent=True)
             if not isinstance(data, dict):
                 return jsonify({"error": "A JSON object is required."}), 400
@@ -335,6 +379,29 @@ def create_app(test_config=None):
             return jsonify({"error": str(exc)}), exc.status_code
         except Exception:
             return upstream_error("Could not complete the library request.", "Library operation failed")
+
+    @app.patch("/api/me/library/<int:anime_id>")
+    @limiter.limit("90 per minute")
+    @require_user
+    def patch_library_item(anime_id):
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not data or set(data) - {"status", "progress", "is_favorite"}:
+            return jsonify({"error": "Provide status, progress or is_favorite only."}), 400
+        if "status" in data and (not isinstance(data["status"], str) or data["status"] not in WATCH_STATUSES):
+            return jsonify({"error": "Invalid watch status."}), 400
+        if "progress" in data and not is_valid_int(data["progress"], maximum=MAX_PROGRESS):
+            return jsonify({"error": "Invalid episode progress."}), 400
+        if "is_favorite" in data and not isinstance(data["is_favorite"], bool):
+            return jsonify({"error": "is_favorite must be true or false."}), 400
+        try:
+            items = supabase.update_library_item(g.token, str(g.user.id), anime_id, data)
+            if not items:
+                return jsonify({"error": "Library item not found."}), 404
+            return jsonify({"item": items[0]})
+        except SupabaseError as exc:
+            return jsonify({"error": str(exc)}), exc.status_code
+        except Exception:
+            return upstream_error("Could not update that item.", "Library update failed")
 
     @app.delete("/api/me/library/<int:anime_id>")
     @limiter.limit("60 per minute")

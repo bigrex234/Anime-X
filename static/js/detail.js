@@ -127,13 +127,12 @@ function revealSections() {
 async function load() {
   showSkeleton();
   try {
-    // Start everything at once; only the main details are required.
-    const detailsPromise = fetchJson(`/api/anime/details/${id}`);
+    // Validate the title first; auxiliary requests must not reveal excluded titles.
+    const anime = await fetchJson(`/api/anime/details/${id}`);
     const airingPromise = fetchJson(`/api/anime/${id}/airing`).catch(() => ({ episodes: [] }));
     const downloadsPromise = fetchJson(`/api/anime/${id}/downloads`).catch(() => ({ downloads: [] }));
     const sessionPromise = auth?.ready ? auth.session().catch(() => null) : Promise.resolve(null);
 
-    const anime = await detailsPromise;
     const [airing, downloads, session] = await Promise.all([airingPromise, downloadsPromise, sessionPromise]);
 
     document.title = `${anime.title} | ${baseTitle}`;
@@ -159,6 +158,8 @@ async function load() {
 
     const sourceUrl = safeUrl(anime.source_url, "https://anilist.co");
     const recs = anime.recommendations || [];
+    const relations = anime.relations || [];
+    const next = anime.next_airing;
 
     root.innerHTML = `
       <section class="detail-hero"><div class="detail-overlay"></div><div class="detail-content">
@@ -167,6 +168,7 @@ async function load() {
           ${anime.title_romaji && anime.title_romaji !== anime.title ? `<p class="native-title">${esc(anime.title_romaji)}</p>` : ""}
           <div class="detail-facts"><span>★ ${anime.score ? `${(anime.score / 10).toFixed(1)} / 10` : "Not rated"}</span><span>${esc(anime.format || "Anime")}</span><span>${esc(anime.episodes ?? "?")} episodes</span><span>${esc(anime.season_year || anime.status || "")}</span></div>
           <div class="detail-genres">${genres}</div>
+          ${next?.airingAt ? `<div class="ax-airing-pill">Next episode ${esc(next.episode)} · ${esc(whenText(next.airingAt))} · ${esc(new Date(next.airingAt*1000).toLocaleString())}</div>` : ""}
           <p id="synopsis" class="detail-synopsis${longSynopsis ? " dx-clamp" : ""}">${esc(synopsis)}</p>
           ${longSynopsis ? '<button id="synopsis-toggle" class="dx-more" type="button">Read more ↓</button>' : ""}
           <div class="hero-actions dx-actions-row">
@@ -209,6 +211,7 @@ async function load() {
         <div class="download-list">${links || '<p class="status">No rights-cleared downloadable files have been added for this title yet.</p>'}</div>
       </section>
 
+      ${relations.length ? `<section class="section"><div class="section-heading"><div><h2>Related <span>anime</span></h2></div></div><div class="anime-grid">${relations.map((a,i)=>`<div><span class="ax-relation-label">${esc((a.relation_type || "RELATED").replaceAll("_"," "))}</span>${recCard(a,i)}</div>`).join("")}</div></section>` : ""}
       ${recs.length ? `<section class="section"><div class="section-heading"><div><div class="eyebrow">KEEP EXPLORING</div><h2>You may also <span>like</span></h2></div></div><div class="anime-grid">${recs.map(recCard).join("")}</div></section>` : ""}
     `;
 

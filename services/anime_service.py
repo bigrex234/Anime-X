@@ -20,4 +20,6 @@ class AnimeService:
         return self._run("search", term=term, page=page)
 
     def detail(self, anime_id):
-        return self._run("detail", anime_id=anime_id)
+        # URLs use AniList IDs; a Jikan/MAL ID is not interchangeable.
+        # A provider outage must never display a different title under this ID.
+        return self.primary.detail(anime_id=anime_id)

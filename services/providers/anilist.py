@@ -2,7 +2,7 @@ from services.http_client import build_session
 from services.normalizer import normalize_anilist_media
 
 MEDIA_FIELDS = """
-id idMal
+id idMal isAdult
 title { romaji english native }
 description(asHtml: false)
 coverImage { large extraLarge }
@@ -40,7 +40,7 @@ query ($page: Int, $search: String) {{
 DETAIL_QUERY = """
 query ($id: Int) {
   Media(id: $id, type: ANIME) {
-    id idMal
+    id idMal isAdult
     title { romaji english native }
     description(asHtml: false)
     coverImage { large extraLarge }
@@ -57,11 +57,13 @@ query ($id: Int) {
     endDate { year month day }
     studios(isMain: true) { nodes { name } }
     trailer { id site }
+    nextAiringEpisode { episode airingAt }
+    relations { edges { relationType node { id isAdult type title { english romaji } coverImage { large } averageScore episodes seasonYear format } } }
     siteUrl
     recommendations(perPage: 8, sort: RATING_DESC) {
       nodes {
         mediaRecommendation {
-          id
+          id isAdult type
           title { romaji english }
           coverImage { large }
           averageScore
@@ -86,7 +88,7 @@ class AniListProvider:
     def _graphql(self, query, variables=None):
         try:
             response = self.session.post(
-                self.endpoint, json={"query": query, "variables": variables or {}},
+                self.endpoint, json={"query": query, "variables": {k: v for k, v in (variables or {}).items() if v is not None}},
                 timeout=self.timeout,
             )
             response.raise_for_status()
@@ -124,15 +126,23 @@ class AniListProvider:
     def detail(self, anime_id):
         data = self._graphql(DETAIL_QUERY, {"id": anime_id})
         media = data.get("Media")
-        if not media:
+        if not media or media.get("isAdult") is not False:
             return None
         result = normalize_anilist_media(media, detailed=True)
         result["recommendations"] = []
         recs = (media.get("recommendations") or {}).get("nodes") or []
         for node in recs:
             recommended = node.get("mediaRecommendation")
-            if recommended:
+            if recommended and recommended.get("isAdult") is False and recommended.get("type") == "ANIME":
                 result["recommendations"].append(normalize_anilist_media(recommended))
+        result["next_airing"] = media.get("nextAiringEpisode")
+        result["relations"] = []
+        for edge in (media.get("relations") or {}).get("edges") or []:
+            node = edge.get("node") or {}
+            if node.get("type") == "ANIME" and node.get("isAdult") is False:
+                related = normalize_anilist_media(node)
+                related["relation_type"] = edge.get("relationType")
+                result["relations"].append(related)
         result["start_date"] = media.get("startDate")
         result["end_date"] = media.get("endDate")
         return result

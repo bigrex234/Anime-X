@@ -21,7 +21,7 @@ class AniListExtras:
         query = """
         query ($id: Int) {
           Media(id: $id, type: ANIME) {
-            id title { english romaji }
+            id isAdult title { english romaji }
             airingSchedule(notYetAired: false, page: 1, perPage: 20) {
               nodes { airingAt timeUntilAiring episode }
             }
@@ -29,6 +29,8 @@ class AniListExtras:
         }
         """
         data = self._query(query, {"id": anime_id}).get("Media") or {}
+        if data.get("isAdult") is not False:
+            data = {}
         return {
             "anime_id": anime_id,
             "title": (data.get("title") or {}).get("english") or (data.get("title") or {}).get("romaji"),
